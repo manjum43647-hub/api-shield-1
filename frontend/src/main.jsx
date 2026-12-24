@@ -3,10 +3,22 @@ import { createRoot } from "react-dom/client";
 import { Shield, Activity, AlertTriangle, Ban, KeyRound, LogOut, RefreshCw, Play, CheckCircle2, XCircle, ShieldCheck, Zap } from "lucide-react";
 import "./style.css";
 
-const configuredApi = import.meta.env.VITE_API_URL;
-const defaultApi = localStorage.getItem("apiShieldApi") || (configuredApi
-  ? `${configuredApi.startsWith("http") ? "" : "https://"}${configuredApi}`.replace(/\/$/, "")
-  : "http://localhost:5000");
+function normalizeApiUrl(value) {
+  const trimmed = String(value || "").trim().replace(/\/$/, "");
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+const configuredApi = normalizeApiUrl(import.meta.env.VITE_API_URL);
+const savedApi = normalizeApiUrl(localStorage.getItem("apiShieldApi"));
+const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname);
+const isLocalDevelopment = isLocalHost || window.location.port === "5173" || window.location.port === "4173";
+const savedApiIsLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(?::|\/|$)/i.test(savedApi);
+const defaultApi = configuredApi || (savedApi && !savedApiIsLocal ? savedApi : "")
+  || (isLocalDevelopment
+    ? `${isLocalHost ? "http://localhost" : `http://${window.location.hostname}`}:5000`
+    : window.location.origin);
 function App() {
   const [api, setApi] = useState(defaultApi);
   const [token, setToken] = useState(localStorage.getItem("apiShieldToken") || "");

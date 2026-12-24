@@ -23,6 +23,11 @@ npm run dev
 ```
 Backend: `http://localhost:5000`
 
+To access the app from another device on your local network:
+1. Start the backend and frontend with `npm run dev`.
+2. Open the LAN URL printed by Vite (usually `http://<computer-LAN-IP>:5173`).
+3. Enter `http://<computer-LAN-IP>:5000` as the Backend API URL on the login screen.
+
 Demo login:
 - Email: `admin@apishield.dev`
 - Password: `Shield@123`
