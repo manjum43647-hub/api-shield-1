@@ -13,9 +13,13 @@ const HOST = process.env.HOST || "0.0.0.0";
 const SECRET = process.env.JWT_SECRET || "development-only-change-me";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@apishield.dev";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Shield@123";
+const corsOrigins = process.env.CORS_ORIGIN?.split(",").map(origin => {
+  const value = origin.trim();
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+});
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",") || true }));
+app.use(cors({ origin: corsOrigins || true }));
 app.use(express.json({ limit: "64kb" }));
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: true, legacyHeaders: false }));
 

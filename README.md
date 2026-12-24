@@ -50,6 +50,14 @@ Open the `android` folder in Android Studio and build:
 `Build > Build Bundle(s) / APK(s) > Build APK(s)`.
 Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+## Deploy to Render
+1. Sign in to [Render](https://render.com/) and choose **New > Blueprint**.
+2. Connect `manjum43647-hub/api-shield-1` and deploy the `render.yaml` blueprint.
+3. Enter an administrator email and a strong password when prompted.
+4. Once both services are live, open the frontend URL shown by Render.
+
+The blueprint generates a JWT secret and connects the frontend and backend automatically. The in-memory metrics, events, and API keys reset whenever the backend restarts, so this remains a demo deployment.
+
 ## API endpoints
 - `GET /api/health`
 - `POST /api/auth/login`

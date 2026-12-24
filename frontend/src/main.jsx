@@ -3,7 +3,10 @@ import { createRoot } from "react-dom/client";
 import { Shield, Activity, AlertTriangle, Ban, KeyRound, LogOut, RefreshCw, Play, CheckCircle2, XCircle, ShieldCheck, Zap } from "lucide-react";
 import "./style.css";
 
-const defaultApi = localStorage.getItem("apiShieldApi") || "http://localhost:5000";
+const configuredApi = import.meta.env.VITE_API_URL;
+const defaultApi = localStorage.getItem("apiShieldApi") || (configuredApi
+  ? `${configuredApi.startsWith("http") ? "" : "https://"}${configuredApi}`.replace(/\/$/, "")
+  : "http://localhost:5000");
 function App() {
   const [api, setApi] = useState(defaultApi);
   const [token, setToken] = useState(localStorage.getItem("apiShieldToken") || "");
