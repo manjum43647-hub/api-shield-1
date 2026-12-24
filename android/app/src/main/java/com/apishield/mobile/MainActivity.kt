@@ -10,10 +10,12 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.util.UUID
 
 class MainActivity : Activity() {
     private val client = OkHttpClient()
     private var token = ""
+    private lateinit var deviceId: String
     private lateinit var root: LinearLayout
     private lateinit var apiInput: EditText
     private lateinit var emailInput: EditText
@@ -22,7 +24,14 @@ class MainActivity : Activity() {
     private fun text(value: String, size: Float = 15f, color: Int = Color.WHITE) = TextView(this).apply { this.text=value; textSize=size; setTextColor(color); setPadding(0, dp(7), 0, dp(7)) }
     private fun field(hintText: String, value: String = "") = EditText(this).apply { hint=hintText; setText(value); setTextColor(Color.WHITE); setHintTextColor(0xFF8996AA.toInt()); setSingleLine(true); setPadding(dp(12), dp(10), dp(12), dp(10)); setBackgroundColor(0xFF182438.toInt()) }
     private fun button(label: String, action: () -> Unit) = Button(this).apply { text=label; setOnClickListener { action() } }
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); showLogin() }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val preferences = getSharedPreferences("api-shield", MODE_PRIVATE)
+        deviceId = preferences.getString("deviceId", null) ?: UUID.randomUUID().toString().also {
+            preferences.edit().putString("deviceId", it).apply()
+        }
+        showLogin()
+    }
     private fun base() {
         root = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(22), dp(35), dp(22), dp(20)); setBackgroundColor(0xFF0A1020.toInt()) }
         setContentView(ScrollView(this).apply { addView(root) })
@@ -39,7 +48,7 @@ class MainActivity : Activity() {
         root.addView(button("SIGN IN") { login() })
     }
     private fun login() {
-        val json=JSONObject().put("email", emailInput.text.toString()).put("password", passwordInput.text.toString())
+        val json=JSONObject().put("email", emailInput.text.toString()).put("password", passwordInput.text.toString()).put("deviceId", deviceId)
         post("/api/auth/login", json, "") { body ->
             token=body.getString("token")
             runOnUiThread { showDashboard() }

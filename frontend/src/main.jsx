@@ -12,6 +12,19 @@ function normalizeApiUrl(value) {
 
 const configuredApi = normalizeApiUrl(import.meta.env.VITE_API_URL);
 const savedApi = normalizeApiUrl(localStorage.getItem("apiShieldApi"));
+function getDeviceId() {
+  const savedId = localStorage.getItem("apiShieldDeviceId");
+  if (savedId && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(savedId)) return savedId;
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  const deviceId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  localStorage.setItem("apiShieldDeviceId", deviceId);
+  return deviceId;
+}
+const deviceId = getDeviceId();
 const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname);
 const isLocalDevelopment = isLocalHost || window.location.port === "5173" || window.location.port === "4173";
 const savedApiIsLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(?::|\/|$)/i.test(savedApi);
@@ -65,7 +78,7 @@ function App() {
   }
   async function login(e) {
     e.preventDefault(); setBusy(true); setError("");
-    try { const result = await request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }); setToken(result.token); localStorage.setItem("apiShieldToken", result.token); localStorage.setItem("apiShieldApi", api); }
+    try { const result = await request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password, deviceId }) }); setToken(result.token); localStorage.setItem("apiShieldToken", result.token); localStorage.setItem("apiShieldApi", api); }
     catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   async function refresh() {

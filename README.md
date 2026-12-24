@@ -9,6 +9,9 @@ A working local development project with:
 - Android Kotlin companion app
 - GitHub Actions workflow to build the Android debug APK
 
+## Download
+[Download the latest Android APK](https://github.com/manjum43647-hub/api-shield-1/releases/download/android-latest/API-Shield.apk) from the public GitHub release.
+
 ## Requirements
 - Node.js 20+
 - npm
@@ -67,11 +70,11 @@ Open the API Shield website in Microsoft Edge or Google Chrome and select **Inst
 3. Enter an administrator email and a strong password when prompted.
 4. Once both services are live, open the frontend URL shown by Render.
 
-The blueprint generates a JWT secret and connects the frontend and backend automatically. The in-memory metrics, events, and API keys reset whenever the backend restarts, so this remains a demo deployment.
+The blueprint generates a JWT secret and connects the frontend and backend automatically. Each browser profile or Android installation gets its own device-bound session and separate metrics, events, and API keys. This demo still uses one configured admin login rather than individual user accounts. Device data is stored in memory and resets whenever the backend restarts.
 
 ## API endpoints
 - `GET /api/health`
-- `POST /api/auth/login`
+- `POST /api/auth/login` (accepts an optional installation `deviceId`)
 - `GET /api/dashboard/overview` (JWT)
 - `GET /api/events` (JWT)
 - `POST /api/inspect` (JWT; safe demo inspection)
