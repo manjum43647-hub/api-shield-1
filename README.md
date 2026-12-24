@@ -55,6 +55,12 @@ Open the `android` folder in Android Studio and build:
 `Build > Build Bundle(s) / APK(s) > Build APK(s)`.
 Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+### Download and install on Android
+Open the API Shield website on your device and tap **Download Android APK**. If prompted, allow your browser to install apps from this source, then open the downloaded `API-Shield.apk`. In the app, enter a backend URL reachable from your phone (your computer's LAN IP when on the same Wi-Fi, or your deployed HTTPS API URL).
+
+### Install on Windows
+Open the API Shield website in Microsoft Edge or Google Chrome and select **Install on Windows**. If the browser does not show the install prompt, open its menu and choose **Install API Shield**. This installs the website as an app, not a standalone `.exe`; for another computer, host the website over HTTPS first.
+
 ## Deploy to Render
 1. Sign in to [Render](https://render.com/) and choose **New > Blueprint**.
 2. Connect `manjum43647-hub/api-shield-1` and deploy the `render.yaml` blueprint.

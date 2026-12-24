@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Shield, Activity, AlertTriangle, Ban, KeyRound, LogOut, RefreshCw, Play, CheckCircle2, XCircle, ShieldCheck, Zap } from "lucide-react";
+import { Shield, Activity, AlertTriangle, Ban, KeyRound, LogOut, RefreshCw, Play, CheckCircle2, XCircle, ShieldCheck, Zap, Download } from "lucide-react";
 import "./style.css";
 
 function normalizeApiUrl(value) {
@@ -34,6 +34,28 @@ function App() {
   const [keys, setKeys] = useState([]);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("overview");
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installMessage, setInstallMessage] = useState("");
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(error => console.error("Service worker registration failed:", error));
+    }
+    function handleInstallPrompt(event) {
+      event.preventDefault();
+      setInstallPrompt(event);
+    }
+    function handleInstalled() {
+      setInstallPrompt(null);
+      setInstallMessage("API Shield was installed.");
+    }
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
 
   async function request(path, options = {}) {
     const response = await fetch(`${api.replace(/\/$/, "")}${path}`, { ...options, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) } });
@@ -58,8 +80,18 @@ function App() {
   useEffect(() => { if (!token) return; const id = setInterval(refresh, 10000); return () => clearInterval(id); }, [token, api]);
   async function inspect(e) { e.preventDefault(); try { setInspection(await request("/api/inspect", { method: "POST", body: JSON.stringify({ endpoint, payload }) })); await refresh(); } catch (err) { setError(err.message); } }
   async function createKey(e) { e.preventDefault(); try { await request("/api/keys", { method: "POST", body: JSON.stringify({ name: keyName }) }); setKeyName(""); await refresh(); } catch (err) { setError(err.message); } }
+  async function installWindowsApp() {
+    if (!installPrompt) {
+      setInstallMessage("In Microsoft Edge or Chrome, open the browser menu and choose Install API Shield.");
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    setInstallMessage(choice.outcome === "accepted" ? "Installing API Shield…" : "");
+    setInstallPrompt(null);
+  }
 
-  if (!token) return <main className="login-wrap"><div className="login-card"><div className="brand"><div className="brand-icon"><Shield/></div><div><b>API SHIELD</b><small>SECURITY COMMAND CENTER</small></div></div><h1>Secure your APIs.<br/><span>Stay in control.</span></h1><p className="muted">Sign in to monitor threats, inspect requests and manage your API security.</p><form onSubmit={login} className="login-form"><label>Backend API URL<input value={api} onChange={e=>setApi(e.target.value)} /></label><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error && <p className="error">{error}</p>}<button disabled={busy}>{busy?"Signing in…":"Sign in to console"}</button></form><p className="hint">Local demo: admin@apishield.dev / Shield@123</p></div></main>;
+  if (!token) return <main className="login-wrap"><div className="login-card"><div className="brand"><div className="brand-icon"><Shield/></div><div><b>API SHIELD</b><small>SECURITY COMMAND CENTER</small></div></div><h1>Secure your APIs.<br/><span>Stay in control.</span></h1><p className="muted">Sign in to monitor threats, inspect requests and manage your API security.</p><form onSubmit={login} className="login-form"><label>Backend API URL<input value={api} onChange={e=>setApi(e.target.value)} /></label><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error && <p className="error">{error}</p>}<button disabled={busy}>{busy?"Signing in…":"Sign in to console"}</button></form><div className="app-downloads"><a className="apk-download" href="https://github.com/manjum43647-hub/api-shield-1/releases/download/android-latest/API-Shield.apk"><Download size={15}/> Download Android APK</a><button className="windows-install" onClick={installWindowsApp}><Download size={15}/> Install on Windows</button></div>{installMessage&&<p className="install-message">{installMessage}</p>}<p className="hint">Local demo: admin@apishield.dev / Shield@123</p></div></main>;
 
   const m = data?.metrics || {};
   return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-icon"><Shield/></div><div><b>API SHIELD</b><small>SECURITY CONSOLE</small></div></div><div className="workspace"><span className="dot"/> SYSTEM ONLINE</div><nav>{[["overview","Overview",Activity],["inspect","Request inspector",Zap],["keys","API keys",KeyRound],["events","Security events",AlertTriangle]].map(([id,label,Icon])=><button key={id} className={tab===id?"nav active":"nav"} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav><div className="side-bottom"><span className="avatar">AD</span><div><b>Administrator</b><small>{email}</small></div><button className="icon-btn" onClick={logout} title="Sign out"><LogOut size={17}/></button></div></aside><main className="main"><header><div><p className="eyebrow">API SECURITY / LIVE MONITORING</p><h2>{tab==="overview"?"Overview":tab==="inspect"?"Request inspector":tab==="keys"?"API key management":"Security events"}</h2></div><div className="header-actions"><span className="live"><i/> LIVE</span><button className="secondary" onClick={refresh} disabled={busy}><RefreshCw size={15}/> Refresh</button></div></header>{error&&<div className="error-banner">{error}</div>}
