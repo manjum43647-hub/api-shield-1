@@ -25,6 +25,23 @@ app.use(express.json({ limit: "64kb" }));
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 180, standardHeaders: true, legacyHeaders: false }));
 
 const deviceStates = new Map();
+const consolePolicies = [
+  { id: "policy-products", name: "Products API", endpoint: "/api/products", limit: 5, window: 60, algorithm: "fixed_window", active: true },
+  { id: "policy-users", name: "Users API", endpoint: "/api/users", limit: 10, window: 60, algorithm: "sliding_window", active: true },
+  { id: "policy-login", name: "Login API", endpoint: "/api/login", limit: 3, window: 60, algorithm: "fixed_window", active: true }
+];
+let consoleLogs = [];
+const consoleBlocks = new Map();
+const consoleWindows = new Map();
+
+function consoleDashboard() {
+  return {
+    policies: consolePolicies,
+    logs: consoleLogs,
+    limiterState: { blocks: Object.fromEntries(consoleBlocks) },
+    health: { status: "ok", storage: "in-memory", redis: { connected: false } }
+  };
+}
 
 function createDeviceState() {
   return { totalRequests: 0, blockedRequests: 0, alerts: 0, events: [], keys: [] };
@@ -53,6 +70,101 @@ function addEvent(state, severity, type, endpoint, status, source = "device") {
 }
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "API Shield", timestamp: new Date().toISOString() }));
+app.get("/api/dashboard", (_req, res) => res.json(consoleDashboard()));
+app.post("/api/test", (req, res) => {
+  const input = req.body || {};
+  const endpoint = typeof input.endpoint === "string" ? input.endpoint : "/api/products";
+  const method = typeof input.method === "string" ? input.method : "GET";
+  const apiKey = typeof input.apiKey === "string" && input.apiKey ? input.apiKey : "anonymous";
+  const ipAddress = typeof input.ipAddress === "string" && input.ipAddress ? input.ipAddress : "127.0.0.1";
+  const clientId = `${ipAddress}:${apiKey}`;
+  const client = apiKey === "anonymous" ? ipAddress : apiKey;
+  const policy = consolePolicies.find(item => item.active && item.endpoint === endpoint);
+  const now = Date.now();
+  const blockUntil = consoleBlocks.get(clientId) || 0;
+  let blocked = blockUntil > now;
+  let limit = policy?.limit ?? null;
+  let remaining = limit;
+  let reason = policy ? "Policy check passed" : "No matching policy";
+
+  if (policy && !blocked) {
+    const windowKey = `${clientId}:${policy.id}`;
+    const windowState = consoleWindows.get(windowKey) || { count: 0, expiresAt: now + policy.window * 1000 };
+    if (windowState.expiresAt <= now) {
+      windowState.count = 0;
+      windowState.expiresAt = now + policy.window * 1000;
+    }
+    windowState.count++;
+    consoleWindows.set(windowKey, windowState);
+    remaining = Math.max(0, policy.limit - windowState.count);
+    if (windowState.count > policy.limit) {
+      blocked = true;
+      consoleBlocks.set(clientId, now + policy.window * 1000);
+      remaining = 0;
+      reason = `Rate limit exceeded: ${policy.limit} requests per ${policy.window}s`;
+    }
+  }
+
+  const log = {
+    timestamp: now,
+    endpoint,
+    method,
+    client,
+    clientId,
+    status: blocked ? 429 : 200,
+    decision: blocked ? "Blocked" : "Allowed",
+    reason,
+    latency: `${18 + Math.floor(Math.random() * 35)} ms`,
+    remaining,
+    limit
+  };
+  consoleLogs.unshift(log);
+  consoleLogs = consoleLogs.slice(0, 500);
+  res.json({ log });
+});
+app.post("/api/policies", (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || "").trim();
+  const endpoint = String(body.endpoint || "").trim();
+  const limit = Number(body.limit);
+  const window = Number(body.window);
+  if (!name || !endpoint.startsWith("/") || !Number.isInteger(limit) || limit <= 0 || !Number.isInteger(window) || window <= 0) {
+    return res.status(400).json({ data: null, message: "Invalid policy" });
+  }
+  const policy = { id: crypto.randomUUID(), name, endpoint, limit, window, algorithm: body.algorithm === "sliding_window" ? "sliding_window" : "fixed_window", active: body.active !== false };
+  consolePolicies.push(policy);
+  res.status(201).json({ policy });
+});
+app.put("/api/policies/:name", (req, res) => {
+  const policy = consolePolicies.find(item => item.name === req.params.name);
+  if (!policy) return res.status(404).json({ data: null, message: "Policy not found" });
+  const body = req.body || {};
+  policy.name = String(body.name || policy.name).trim();
+  policy.endpoint = String(body.endpoint || policy.endpoint).trim();
+  policy.limit = Number(body.limit) || policy.limit;
+  policy.window = Number(body.window) || policy.window;
+  policy.algorithm = body.algorithm === "sliding_window" ? "sliding_window" : "fixed_window";
+  policy.active = body.active !== false;
+  res.json({ policy });
+});
+app.post("/api/policies/:name/:action", (req, res) => {
+  const policy = consolePolicies.find(item => item.name === req.params.name);
+  if (!policy) return res.status(404).json({ data: null, message: "Policy not found" });
+  if (req.params.action !== "activate" && req.params.action !== "deactivate") return res.status(400).json({ data: null, message: "Invalid policy action" });
+  policy.active = req.params.action === "activate";
+  res.json({ policy });
+});
+app.post("/api/reset", (_req, res) => {
+  consolePolicies.splice(0, consolePolicies.length,
+    { id: "policy-products", name: "Products API", endpoint: "/api/products", limit: 5, window: 60, algorithm: "fixed_window", active: true },
+    { id: "policy-users", name: "Users API", endpoint: "/api/users", limit: 10, window: 60, algorithm: "sliding_window", active: true },
+    { id: "policy-login", name: "Login API", endpoint: "/api/login", limit: 3, window: 60, algorithm: "fixed_window", active: true }
+  );
+  consoleLogs = [];
+  consoleBlocks.clear();
+  consoleWindows.clear();
+  res.json({ reset: true });
+});
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body || {};
   const deviceId = req.body?.deviceId ?? crypto.randomUUID();
