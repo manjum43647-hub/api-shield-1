@@ -1,0 +1,66 @@
+# API Shield — Complete Full-Stack Starter
+
+A working local development project with:
+- React + Vite dashboard
+- Express REST API backend
+- JWT login and protected dashboard endpoints
+- API request inspection simulator (safe demo rules)
+- Live in-memory metrics and event feed
+- Android Kotlin companion app
+- GitHub Actions workflow to build the Android debug APK
+
+## Requirements
+- Node.js 20+
+- npm
+- Android Studio (only if building the Android app locally)
+
+## 1. Start the backend
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run dev
+```
+Backend: `http://localhost:5000`
+
+Demo login:
+- Email: `admin@apishield.dev`
+- Password: `Shield@123`
+
+Change these credentials and JWT_SECRET in `.env` before using outside local development.
+
+## 2. Start the frontend
+Open another terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
+
+## 3. Connect Android
+The Android app needs a reachable backend URL:
+- Android emulator: `http://10.0.2.2:5000`
+- Physical phone: use your computer's LAN IP, e.g. `http://192.168.1.10:5000`
+- Deployed server: use your HTTPS API URL
+
+For a physical device, both devices must be on the same network and the backend must listen on `0.0.0.0`. For production, use HTTPS.
+
+Open the `android` folder in Android Studio and build:
+`Build > Build Bundle(s) / APK(s) > Build APK(s)`.
+Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## API endpoints
+- `GET /api/health`
+- `POST /api/auth/login`
+- `GET /api/dashboard/overview` (JWT)
+- `GET /api/events` (JWT)
+- `POST /api/inspect` (JWT; safe demo inspection)
+- `GET /api/keys` (JWT)
+- `POST /api/keys` (JWT)
+
+## Notes
+- This is a functional educational starter, not a production security gateway.
+- Metrics and events are in memory and reset when the backend restarts.
+- The inspect endpoint demonstrates basic rule-based detection; it does not replace a WAF, API gateway, SIEM, penetration test, or professional security review.
+- Do not commit real secrets or production credentials.
